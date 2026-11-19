@@ -18,6 +18,7 @@
 #include <getopt.h>
 
 int main(int argc, char* argv[])
+try
 {
     int arg;
     int optIndex = 0;
@@ -103,4 +104,11 @@ int main(int argc, char* argv[])
         return -1;
     }
     return 0;
+}
+catch (const std::exception& e)
+{
+    phosphor::logging::log<phosphor::logging::level::ERR>(
+        "Unhandled exception in main",
+        phosphor::logging::entry("WHAT=%s", e.what()));
+    return -1;
 }
