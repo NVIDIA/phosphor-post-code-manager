@@ -32,7 +32,6 @@
 using ::testing::_;
 using ::testing::NiceMock;
 using ::testing::Return;
-using ::testing::Throw;
 
 uint32_t postcodeToUint32(const std::vector<uint8_t>& code);
 uint8_t extractStatusType(uint32_t postcode);
@@ -632,24 +631,31 @@ TEST_F(NvidiaPostCodeHandlerTest, PiErrorUnknownSubclass)
     EXPECT_NO_THROW(logNvidiaPostCode(bus, code, resolution));
 }
 
-TEST_F(NvidiaPostCodeHandlerTest, LogNvidiaPostCodeNonStdExceptionPropagates)
+TEST_F(NvidiaPostCodeHandlerTest, LogNvidiaPostCodeSendsRequest)
 {
     std::vector<uint8_t> code = {0x80, 0x00, 0x00, 0x00};
     std::optional<std::string> resolution;
 
-    EXPECT_CALL(*bus_mock, sd_bus_call(_, _, _, _, _)).WillOnce(Throw(7));
+    EXPECT_CALL(*bus_mock, sd_bus_send(_, _, _)).WillOnce(Return(0));
 
-    EXPECT_THROW(logNvidiaPostCode(bus, code, resolution), int);
+    testing::internal::CaptureStderr();
+    EXPECT_NO_THROW(logNvidiaPostCode(bus, code, resolution));
+    EXPECT_THAT(testing::internal::GetCapturedStderr(),
+                ::testing::Not(
+                    ::testing::HasSubstr("Failed to log NVIDIA POST code:")));
 }
 
-TEST_F(NvidiaPostCodeHandlerTest, LogNvidiaPostCodeCallNoReplyFailureIsCaught)
+TEST_F(NvidiaPostCodeHandlerTest, LogNvidiaPostCodeSendFailureIsCaught)
 {
     std::vector<uint8_t> code = {0x80, 0x00, 0x00, 0x00};
     std::optional<std::string> resolution;
 
-    EXPECT_CALL(*bus_mock, sd_bus_call(_, _, _, _, _)).WillOnce(Return(-EIO));
+    EXPECT_CALL(*bus_mock, sd_bus_send(_, _, _)).WillOnce(Return(-EIO));
 
+    testing::internal::CaptureStderr();
     EXPECT_NO_THROW(logNvidiaPostCode(bus, code, resolution));
+    EXPECT_THAT(testing::internal::GetCapturedStderr(),
+                ::testing::HasSubstr("Failed to log NVIDIA POST code:"));
 }
 
 // subclass = 0xE0 is above efiSubclassSipMax (0xDF): getSipSubclassName takes

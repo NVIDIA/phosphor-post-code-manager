@@ -1123,7 +1123,7 @@ void logNvidiaPostCode(sdbusplus::bus_t& bus, const std::vector<uint8_t>& code,
                                       ? informationalSeverity
                                       : criticalSeverity));
         method.append(additionalData);
-        bus.call_noreply(method);
+        method.method_return();
     }
     catch (const std::exception& e)
     {
